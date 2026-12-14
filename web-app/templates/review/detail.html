@@ -8,6 +8,12 @@
 <p>No audio yet. <a href="{{ url_for('meetings.upload', meeting_id=meeting._id) }}">Upload audio</a></p>
 {% elif busy %}
 <p>Processing. This page refreshes every five seconds.</p>
+{% elif meeting.status == 'failed' %}
+<p>Processing failed: {{ meeting.error }}</p>
+<form method="post" action="{{ url_for('review.retry', meeting_id=meeting._id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Retry</button>
+</form>
 {% endif %}
 
 {% if can_delete %}

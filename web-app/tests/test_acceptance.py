@@ -1,11 +1,13 @@
 """Supplementary acceptance checks for this stage of the local review."""
 
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from runpy import run_path
 from urllib.parse import urlsplit
 
 import pytest
+from bson import ObjectId
 
 
 LOADER = Path(__file__).resolve().parents[2] / "fixtures" / "load.py"
@@ -65,3 +67,24 @@ def test_missing_report_does_not_clear_existing_fixture(app, db, meeting, tmp_pa
         load_fixture(db, fixture, tmp_path / "missing.m4a", "ready")
     assert db.reports.find_one(key) == before
     assert list(db.sentences.find(key).sort("n")) == sentences
+
+
+def test_failed_retry_releases_expired_lease_and_can_resume_transcription(app, client, db, meeting):
+    key = {"_id": meeting["_id"]}
+    db.meeting_edits.insert_one({
+        **key, "token": ObjectId(), "expires": datetime.now(timezone.utc) - timedelta(minutes=1),
+    })
+    db.meetings.update_one(key, {"$set": {
+        "status": "failed", "step": None, "error": "No resume point", "attempts": 3,
+    }})
+    url = detail(meeting) + "/retry"
+    assert client.post(url).status_code == 400
+    assert db.meeting_edits.find_one(key) is None
+    assert db.meetings.find_one(key)["attempts"] == 3
+    db.meetings.update_one(key, {"$set": {"step": "transcribed"}})
+    assert client.post(url).location == detail(meeting)
+    saved = db.meetings.find_one(key)
+    assert (saved["status"], saved["attempts"], saved["step"], saved["error"]) == (
+        "transcribed", 0, None, None,
+    )
+    assert db.meeting_edits.find_one(key) is None
