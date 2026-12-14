@@ -7,6 +7,8 @@ def test_speaker_confirmation(client, db, meeting):
     page = client.get(path)
     assert page.status_code == 200
     assert b"Sentence number 0" in page.data
+    assert b"9 December 2026" in page.data
+    assert b"@Ben" in page.data
     assert b'name="evidence-did-0" value="0"' in page.data
     assert client.post(path + "/speakers", data={"speaker-0": str(ObjectId())}).status_code == 400
     assert client.post(path + "/speakers", data={"speaker-0": ""}).status_code == 302
@@ -72,3 +74,19 @@ def test_playback_controls_when_audio_route_is_available(app, anon, db, meeting,
     response = anon.get(f"/meetings/{meeting['_id']}")
     assert b"#t=0,1" in response.data
     assert b'data-start="0" data-end="1"' in response.data
+
+
+def test_discord_preview_strings_and_limits(app, db, meeting):
+    from review.routes import discord_preview
+
+    report = db.reports.find_one()
+    report["updates"][0]["did"][0]["text"] = "x" * 1100
+    names = {member["_id"]: member for member in db.members.find()}
+    meeting["approver"] = meeting["attendees"][1]
+    with app.test_request_context():
+        preview = discord_preview(meeting, report, names)
+    assert preview["content"] == "# Standup Report - 9 December 2026\nAda <@123456>"
+    assert preview["allowed_mentions"] == {"users": ["123456"]}
+    assert preview["cards"][0]["footer"] == "Reviewed by Ben"
+    assert len(preview["cards"][0]["description"]) <= 1000
+    assert preview["cards"][0]["description"].endswith(preview["cards"][0]["url"])

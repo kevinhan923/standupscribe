@@ -161,3 +161,15 @@ def test_report_version_rejects_second_tab_without_losing_evidence(app, client, 
     report = db.reports.find_one({"meeting": meeting["_id"]})
     assert report["updates"][0]["did"] == [{"text": "First tab", "evidence": [0]}]
     assert db.meeting_edits.find_one({"_id": meeting["_id"]}) is None
+
+
+def test_discord_copy_uses_local_date_and_display_names(app, client, db, meeting):
+    db.meetings.update_one({"_id": meeting["_id"]}, {"$set": {
+        "date": datetime(2026, 7, 1, 4, 10, tzinfo=timezone.utc),
+    }})
+    html = page(client, meeting)
+    copy = re.search(r'<textarea[^>]*id="report-text"[^>]*>(.*?)</textarea>', html, re.S)
+    assert copy is not None
+    assert "# Standup Report - 1 July 2026\nAda @Ben" in copy.group(1)
+    assert "123456" not in copy.group(1)
+    assert 'data-copy="report-text"' in html
