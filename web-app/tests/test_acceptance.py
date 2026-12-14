@@ -88,3 +88,17 @@ def test_failed_retry_releases_expired_lease_and_can_resume_transcription(app, c
         "transcribed", 0, None, None,
     )
     assert db.meeting_edits.find_one(key) is None
+
+
+def test_transcript_distinguishes_guests_and_unassigned_text(app, client, db, meeting):
+    key = {"meeting": meeting["_id"]}
+    db.sentences.update_one({**key, "n": 0}, {"$set": {
+        "speaker": None, "cluster": 7, "text": "Design <draft> & review",
+    }})
+    db.sentences.update_one({**key, "n": 1}, {"$set": {"speaker": None, "cluster": None}})
+    html = page(client, meeting)
+    assert "Guest 7" in html and "Unassigned" in html
+    assert "Design &lt;draft&gt; &amp; review" in html
+    assert html.index('id="sentence-0"') < html.index('id="sentence-1"')
+    if "review.sentence" not in app.view_functions:
+        assert "/sentences/0" not in html

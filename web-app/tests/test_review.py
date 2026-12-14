@@ -1,3 +1,10 @@
+def test_transcript(client, meeting):
+    path = f"/meetings/{meeting['_id']}"
+    page = client.get(path)
+    assert page.status_code == 200
+    assert b"Sentence number 0" in page.data
+
+
 def test_retry(client, db, meeting):
     path = f"/meetings/{meeting['_id']}"
     db.meetings.update_one({}, {"$set": {

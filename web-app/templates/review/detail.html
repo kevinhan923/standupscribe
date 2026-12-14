@@ -16,6 +16,27 @@
 </form>
 {% endif %}
 
+{% if editable %}
+    <div class="review-columns">
+    <section>
+        <h2>Transcript</h2>
+        {% for group in groups %}
+        <section class="panel">
+            <h3>{{ group.title }}</h3>
+            {% for sentence in group.sentences %}
+            <div id="sentence-{{ sentence.n }}" class="sentence">
+                <p><span class="time">{{ '%.1f'|format(sentence.start) }}–{{ '%.1f'|format(sentence.end) }} s</span>
+                {% if sentence.flag %}<strong class="flag">Needs confirmation</strong>{% endif %}</p>
+                <p>{{ sentence.text }}</p>
+            </div>
+            {% endfor %}
+        </section>
+        {% else %}<p>No transcript yet.</p>{% endfor %}
+    </section>
+
+    </div>
+{% endif %}
+
 {% if can_delete %}
 <form class="delete-form" method="post" action="{{ url_for('meetings.delete', meeting_id=meeting._id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

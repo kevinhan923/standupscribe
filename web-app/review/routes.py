@@ -1,9 +1,10 @@
 from flask import Blueprint, abort, redirect, render_template, url_for
 
-from db import change_meeting, meeting_by_id, meeting_edit
+from db import change_meeting, data, meeting_by_id, meeting_edit
 from meetings.routes import DELETE_STATES
 
 bp = Blueprint("review", __name__, url_prefix="/meetings")
+EDIT_STATES = {"naming", "ready", "posted"}
 BUSY_STATES = {"uploaded", "transcribing", "transcribed", "summarizing", "approved", "posting"}
 
 
@@ -24,9 +25,27 @@ def detail_url(meeting):
 @bp.get("/<meeting_id>")
 def detail(meeting_id):
     meeting = meeting_by_id(meeting_id)
+    db = data()
+    names = {member["_id"]: member for member in db.members.find(
+        {"_id": {"$in": meeting["attendees"]}},
+        {"name": 1, "discord": 1},
+    )}
+    sentences = list(db.sentences.find({"meeting": meeting["_id"]}).sort("n"))
+    groups = {}
+    for sentence in sentences:
+        speaker = sentence.get("speaker")
+        cluster = sentence.get("cluster")
+        if speaker in names:
+            title = names[speaker]["name"]
+            key = (speaker, None)
+        else:
+            title = f"Guest {cluster}" if cluster is not None else "Unassigned"
+            key = (None, cluster)
+        groups.setdefault(key, {"title": title, "sentences": []})["sentences"].append(sentence)
     return render_template(
         "review/detail.html", meeting=meeting,
-        busy=meeting["status"] in BUSY_STATES,
+        groups=groups.values(),
+        busy=meeting["status"] in BUSY_STATES, editable=meeting["status"] in EDIT_STATES,
         can_delete=meeting["status"] in DELETE_STATES,
     )
 
