@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Meetings</h1>
+<p><a class="button" href="{{ url_for('meetings.new') }}">New meeting</a></p>
+<ul class="meeting-list">
+    {% for meeting in meetings %}
+    <li><a href="{{ url_for('review.detail', meeting_id=meeting._id) }}">{{ meeting.title }}</a>
+        <span>{{ meeting.date.strftime('%Y-%m-%d') }} · {{ meeting.status }}</span></li>
+    {% else %}<li>No meetings yet.</li>{% endfor %}
+</ul>
+{% endblock %}
