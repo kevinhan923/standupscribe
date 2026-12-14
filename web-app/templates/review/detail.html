@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ meeting.title }} · StandupScribe{% endblock %}
+{% block head %}{% if busy %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ meeting.title }}</h1>
+<p role="status">Status: {{ meeting.status }}</p>
+{% if meeting.status == 'new' %}
+<p>No audio yet. <a href="{{ url_for('meetings.upload', meeting_id=meeting._id) }}">Upload audio</a></p>
+{% elif busy %}
+<p>Processing. This page refreshes every five seconds.</p>
+{% endif %}
+
+{% if can_delete %}
+<form class="delete-form" method="post" action="{{ url_for('meetings.delete', meeting_id=meeting._id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if meeting.discord %}<p>Delete the published Discord message manually.</p>{% endif %}
+    <button type="submit">Delete meeting</button>
+</form>
+{% endif %}
+{% endblock %}

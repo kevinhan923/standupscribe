@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Consent</h1>
+<form method="post" class="panel stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label><input type="checkbox" name="recording" {% if member.recording %}checked{% endif %}> I consent to being recorded in team meetings.</label>
+    <label><input type="checkbox" name="voice" {% if member.voice %}checked{% endif %}> I consent to enrolling my voice for speaker recognition.</label>
+    <p>Withdrawing voice enrollment consent deletes your voiceprints and enrollment audio.</p>
+    <button type="submit">Save consent</button>
+</form>
+{% endblock %}

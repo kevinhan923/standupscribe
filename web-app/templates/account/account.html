@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ "Register" if register else "Log in" }} · StandupScribe{% endblock %}
+{% block content %}
+<h1>{{ "Register" if register else "Log in" }}</h1>
+<form class="panel stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if register %}<label>Name <input name="name" autocomplete="name" required></label>{% endif %}
+    <label>Email <input name="email" type="email" autocomplete="email" required></label>
+    <label>Password <input name="password" type="password" autocomplete="{{ 'new-password' if register else 'current-password' }}" required></label>
+    {% if register %}<label>Invite code <input name="invite" required></label>{% endif %}
+    <button type="submit">{{ "Register" if register else "Log in" }}</button>
+</form>
+{% if register %}<a href="{{ url_for('account.login') }}">Already registered?</a>
+{% else %}<a href="{{ url_for('account.register') }}">Register with an invite code</a>{% endif %}
+{% endblock %}

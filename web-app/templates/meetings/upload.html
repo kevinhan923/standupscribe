@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Upload audio</h1>
+<p>{{ meeting.title }} · 200 MB maximum</p>
+<form method="post" enctype="multipart/form-data" class="panel stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Audio <input type="file" name="audio" accept="audio/*,.webm,.mp4" required></label>
+    <button type="submit">Upload</button>
+</form>
+<a href="{{ url_for('review.detail', meeting_id=meeting._id) }}">Back to meeting</a>
+{% endblock %}
