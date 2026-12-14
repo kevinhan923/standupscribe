@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
+from hashlib import sha256
 
+from bson import json_util
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 from werkzeug.exceptions import MethodNotAllowed, NotFound
 
@@ -8,7 +10,9 @@ from meetings.routes import DELETE_STATES
 
 bp = Blueprint("review", __name__, url_prefix="/meetings")
 EDIT_STATES = {"naming", "ready", "posted"}
+REPORT_STATES = {"ready", "posted"}
 BUSY_STATES = {"uploaded", "transcribing", "transcribed", "summarizing", "approved", "posting"}
+COLUMNS = ("did", "doing", "blockers")
 
 
 def require_state(meeting, states):
@@ -45,6 +49,10 @@ def has_get_route(path):
     return True
 
 
+def report_version(section):
+    return sha256(json_util.dumps(section, sort_keys=True).encode()).hexdigest()
+
+
 @bp.get("/<meeting_id>")
 def detail(meeting_id):
     meeting = meeting_by_id(meeting_id)
@@ -68,9 +76,11 @@ def detail(meeting_id):
             key = (None, cluster)
         groups.setdefault(key, {"title": title, "sentences": []})["sentences"].append(sentence)
         samples.setdefault(cluster, sentence)
+    report = db.reports.find_one({"meeting": meeting["_id"]}) if meeting["status"] in REPORT_STATES else None
     return render_template(
         "review/detail.html", meeting=meeting, attendees=attendees, names=names,
-        groups=groups.values(), samples=samples,
+        groups=groups.values(), samples=samples, report=report, columns=COLUMNS,
+        report_version=report_version,
         busy=meeting["status"] in BUSY_STATES, editable=meeting["status"] in EDIT_STATES,
         playback=bool(meeting["audio"].get("play")) and has_get_route(f"/meetings/{meeting_id}/audio"),
         recording=has_get_route(f"/meetings/{meeting_id}/record"),
@@ -124,6 +134,48 @@ def sentence(meeting_id, n):
     collection.update_one(query, {"$set": {
         "text": text, "speaker": speaker, "edited": True, "flag": False,
     }})
+    return redirect(detail_url(meeting))
+
+
+@bp.post("/<meeting_id>/report")
+@meeting_edit
+def report(meeting_id):
+    meeting = meeting_by_id(meeting_id)
+    require_state(meeting, REPORT_STATES)
+    member_id = object_id(request.form.get("member", ""))
+    key = {"meeting": meeting["_id"], "updates.member": member_id}
+    reports = data().reports
+    existing = reports.find_one(key)
+    if existing is None or member_id not in meeting["attendees"]:
+        abort(400, "Report section not found.")
+    section = next(update for update in existing["updates"] if update["member"] == member_id)
+    original_version = request.form.get("version")
+    if original_version is not None and original_version != report_version(section):
+        abort(400, "Report changed. Refresh the page.")
+    replacement = {**section, "edited": True}
+    for column in COLUMNS:
+        items = []
+        for index, item in enumerate(section[column]):
+            field = f"{column}-{index}"
+            if field not in request.form:
+                abort(400, "Report changed. Refresh the page.")
+            evidence = ",".join(str(n) for n in item["evidence"])
+            if request.form.get(f"evidence-{field}", evidence) != evidence:
+                abort(400, "Report changed. Refresh the page.")
+            text = request.form[field].strip()
+            if text and f"delete-{field}" not in request.form:
+                items.append({"text": text, "evidence": item["evidence"]})
+        new_text = request.form.get(f"new-{column}", "").strip()
+        if new_text:
+            items.append({"text": new_text, "evidence": []})
+        replacement[column] = items
+    save_meeting(meeting, {"status": meeting["status"]})
+    section_key = {"meeting": meeting["_id"], "updates": {"$elemMatch": section}}
+    result = reports.update_one(section_key, {"$set": {"updates.$": replacement}})
+    if not result.matched_count:
+        abort(400, "Report changed. Refresh the page.")
+    if meeting["status"] == "posted" and not meeting.get("stale"):
+        save_meeting(meeting, {"status": "approved"}, {"stale": False})
     return redirect(detail_url(meeting))
 
 

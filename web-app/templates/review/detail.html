@@ -87,6 +87,35 @@
         {% else %}<p>No transcript yet.</p>{% endfor %}
     </section>
 
+    {% if report %}
+    <section>
+        <h2>Standup report</h2>
+        {% for update in report.updates %}
+        <form method="post" class="panel" action="{{ url_for('review.report', meeting_id=meeting._id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="member" value="{{ update.member }}">
+            <input type="hidden" name="version" value="{{ report_version(update) }}">
+            <h3>{{ names.get(update.member, {}).get('name', 'Unknown member') }}</h3>
+            {% if update.note %}<p>{{ update.note }}. You can fill in this section manually.</p>{% endif %}
+            {% for column in columns %}
+            <fieldset>
+                <legend>{{ column }}</legend>
+                {% for item in update[column] %}
+                {% set field = column ~ '-' ~ loop.index0 %}
+                <label class="sr-only" for="{{ update.member }}-{{ field }}">{{ column }} item {{ loop.index }}</label>
+                <input id="{{ update.member }}-{{ field }}" name="{{ field }}" value="{{ item.text }}">
+                <input type="hidden" name="evidence-{{ field }}" value="{{ item.evidence|join(',') }}">
+                <label><input type="checkbox" name="delete-{{ field }}"> Delete</label>
+                {% for n in item.evidence %}<a href="#sentence-{{ n }}">Sentence {{ n + 1 }}</a>{% endfor %}
+                {% endfor %}
+                <label>New item <input name="new-{{ column }}"></label>
+            </fieldset>
+            {% endfor %}
+            <button type="submit">Save section</button>
+        </form>
+        {% endfor %}
+    </section>
+    {% endif %}
     </div>
 {% endif %}
 

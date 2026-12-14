@@ -1,5 +1,6 @@
 """Supplementary acceptance checks for this stage of the local review."""
 
+import re
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
@@ -145,3 +146,18 @@ def test_clip_controls_require_playable_audio_and_keep_fractional_times(app, ano
     html = page(anon, meeting)
     assert f'{detail(meeting)}/audio#t=0.25,0.75' in html
     assert 'data-start="0.25" data-end="0.75"' in html
+
+
+def test_report_version_rejects_second_tab_without_losing_evidence(app, client, db, meeting):
+    version = re.search(r'name="version" value="([0-9a-f]{64})"', page(client, meeting))
+    assert version is not None
+    form = {
+        "member": str(meeting["owner"]), "version": version.group(1),
+        "did-0": "First tab", "evidence-did-0": "0",
+    }
+    url = detail(meeting) + "/report"
+    assert client.post(url, data=form).location == detail(meeting)
+    assert client.post(url, data={**form, "did-0": "Second tab"}).status_code == 400
+    report = db.reports.find_one({"meeting": meeting["_id"]})
+    assert report["updates"][0]["did"] == [{"text": "First tab", "evidence": [0]}]
+    assert db.meeting_edits.find_one({"_id": meeting["_id"]}) is None

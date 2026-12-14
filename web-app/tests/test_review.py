@@ -7,6 +7,7 @@ def test_speaker_confirmation(client, db, meeting):
     page = client.get(path)
     assert page.status_code == 200
     assert b"Sentence number 0" in page.data
+    assert b'name="evidence-did-0" value="0"' in page.data
     assert client.post(path + "/speakers", data={"speaker-0": str(ObjectId())}).status_code == 400
     assert client.post(path + "/speakers", data={"speaker-0": ""}).status_code == 302
     state = db.meetings.find_one({})
@@ -33,8 +34,25 @@ def test_sentence_edit(client, db, meeting):
     assert db.sentences.find_one({"n": 0})["speaker"] == meeting["attendees"][1]
 
 
-def test_retry(client, db, meeting):
+def test_report_edit_and_retry(client, db, meeting):
     path = f"/meetings/{meeting['_id']}"
+    form = {"member": str(meeting["owner"]), "did-0": "An edited item", "new-doing": "New item"}
+    assert client.post(path + "/report", data={"member": form["member"]}).status_code == 400
+    assert client.post(path + "/report", data={**form, "evidence-did-0": "9"}).status_code == 400
+    assert client.post(path + "/report", data={**form, "evidence-did-0": "0"}).status_code == 302
+    update = db.reports.find_one({})["updates"][0]
+    assert update["did"][0]["evidence"] == [0]
+    assert update["doing"][0]["evidence"] == []
+    assert update["edited"]
+    db.meetings.update_one({}, {"$set": {"status": "posted", "stale": True}})
+    form.update({"doing-0": "New item", "delete-did-0": "on", "new-doing": ""})
+    assert client.post(path + "/report", data=form).status_code == 302
+    assert db.meetings.find_one({})["status"] == "posted"
+    assert not db.reports.find_one({})["updates"][0]["did"]
+    db.meetings.update_one({}, {"$set": {"stale": False}})
+    del form["did-0"]
+    assert client.post(path + "/report", data=form).status_code == 302
+    assert db.meetings.find_one({})["status"] == "approved"
     db.meetings.update_one({}, {"$set": {
         "status": "failed", "error": "discord failed", "step": "approved", "attempts": 3,
     }})
