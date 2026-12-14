@@ -42,3 +42,15 @@ def test_retry(client, db, meeting):
     assert client.post(path + "/retry").status_code == 302
     updated = db.meetings.find_one({})
     assert (updated["status"], updated["attempts"], updated["error"], updated["step"]) == ("approved", 0, None, None)
+
+
+def test_playback_controls_when_audio_route_is_available(app, anon, db, meeting, owner):
+    @app.get("/meetings/<meeting_id>/audio")
+    def test_audio(meeting_id):
+        return "", 200
+
+    db.meetings.update_one({}, {"$set": {"audio.play": ObjectId()}})
+    anon.post("/account/login", data={"email": owner["email"], "password": "test-password"})
+    response = anon.get(f"/meetings/{meeting['_id']}")
+    assert b"#t=0,1" in response.data
+    assert b'data-start="0" data-end="1"' in response.data

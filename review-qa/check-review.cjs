@@ -104,3 +104,44 @@ for (const reason of ['unavailable', 'denied']) {
         }
     });
 }
+
+if (!copyOnly) {
+    test('play from the start time, stop at the sentence boundary once', async () => {
+        const { audio, buttons, tick } = page();
+        await buttons[0].fire('click');
+        assert.deepEqual(audio.starts, [1.25]);
+        await tick(3.4);
+        assert.equal(audio.pauses, 0);
+        await tick(3.7);
+        assert.equal(audio.pauses, 1);
+        assert.equal(audio.currentTime, 3.5);
+        await tick(4);
+        assert.equal(audio.pauses, 1);
+        assert.equal(audio.currentTime, 4);
+    });
+
+    test('selecting a different sentence replaces the stop time', async () => {
+        const { audio, buttons, tick } = page();
+        await buttons[0].fire('click');
+        await buttons[1].fire('click');
+        assert.deepEqual(audio.starts, [1.25, 9]);
+        await tick(9.5);
+        assert.equal(audio.pauses, 0);
+        await tick(11);
+        assert.equal(audio.pauses, 1);
+    });
+
+    test('play failure clears the stop time and a successful retry clears the error', async () => {
+        const { audio, buttons, tick, status } = page();
+        const play = audio.play;
+        audio.play = async () => { throw new Error('play denied'); };
+        await buttons[0].fire('click');
+        assert.equal(status.textContent, 'Audio could not be played.');
+        await tick(5);
+        assert.equal(audio.pauses, 0);
+        audio.play = play;
+        await buttons[1].fire('click');
+        assert.equal(status.textContent, '');
+        assert.deepEqual(audio.starts, [9]);
+    });
+}

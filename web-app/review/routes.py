@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from werkzeug.exceptions import MethodNotAllowed, NotFound
 
 from db import change_meeting, data, meeting_by_id, meeting_edit, object_id
 from meetings.routes import DELETE_STATES
@@ -35,6 +36,15 @@ def detail_url(meeting):
     return url_for("review.detail", meeting_id=meeting["_id"])
 
 
+def has_get_route(path):
+    adapter = current_app.url_map.bind_to_environ(request.environ)
+    try:
+        adapter.match(path, method="GET")
+    except (NotFound, MethodNotAllowed):
+        return False
+    return True
+
+
 @bp.get("/<meeting_id>")
 def detail(meeting_id):
     meeting = meeting_by_id(meeting_id)
@@ -62,6 +72,8 @@ def detail(meeting_id):
         "review/detail.html", meeting=meeting, attendees=attendees, names=names,
         groups=groups.values(), samples=samples,
         busy=meeting["status"] in BUSY_STATES, editable=meeting["status"] in EDIT_STATES,
+        playback=bool(meeting["audio"].get("play")) and has_get_route(f"/meetings/{meeting_id}/audio"),
+        recording=has_get_route(f"/meetings/{meeting_id}/record"),
         can_delete=meeting["status"] in DELETE_STATES,
     )
 

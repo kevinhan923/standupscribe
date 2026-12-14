@@ -128,3 +128,20 @@ def test_text_only_edit_preserves_report_freshness_and_stops_when_busy(app, clie
     db.meetings.update_one(key, {"$set": {"status": "summarizing"}})
     assert client.post(url, data={**form, "text": "Busy edit"}).status_code == 400
     assert db.sentences.find_one(query)["text"] == "Spelling corrected."
+
+
+def test_clip_controls_require_playable_audio_and_keep_fractional_times(app, anon, owner, db, meeting):
+
+    @app.get("/meetings/<meeting_id>/audio")
+    def clip_source(meeting_id):
+        return "", 204
+
+    login = anon.post("/account/login", data={"email": owner["email"], "password": "test-password"})
+    assert login.status_code == 302
+    assert "Play sentence" not in page(anon, meeting)
+    db.sentences.update_one({"meeting": meeting["_id"], "n": 0},
+                            {"$set": {"start": 0.25, "end": 0.75}})
+    db.meetings.update_one({"_id": meeting["_id"]}, {"$set": {"audio.play": ObjectId()}})
+    html = page(anon, meeting)
+    assert f'{detail(meeting)}/audio#t=0.25,0.75' in html
+    assert 'data-start="0.25" data-end="0.75"' in html
