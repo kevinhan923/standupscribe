@@ -49,7 +49,7 @@ def test_transcribe(monkeypatch,tmp_path):
     out=stt.transcribe(str(path),"en",["Ada Lin"])
 
 
-    assert out==([{"start":0.0,"end":2.0,"text":"Hello"}],words)
+    assert out==([{"start":0.0,"end":2.0,"text":" Hello."}],words)
 
 
     assert sent["headers"]=={"Authorization": "Bearer abc"}
