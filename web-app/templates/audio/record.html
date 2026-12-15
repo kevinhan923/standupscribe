@@ -1,0 +1,18 @@
+{%extends "base.html"%}
+{%block content%}
+
+<h1>Record audio</h1>
+
+<p>{{meeting.title}}</p>
+
+<div id="recorder" class="panel" data-url="{{ url_for('meetings.save_upload',meeting_id=meeting._id) }}" data-mode="{{ meeting.mode }}"></div>
+
+
+{%endblock%}
+
+{%block scripts%}
+<script src="{{ url_for('static', filename='fetch.js') }}"></script>
+<script src="{{ url_for('static', filename='recorder.js') }}"></script>
+
+
+{%endblock%}
