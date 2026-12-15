@@ -14,5 +14,90 @@ services:
     volumes:
       - data:/data/db
 
+
+  web:
+
+    image: kevinhan923/standupscribe-web
+
+    build: ./web-app
+
+    command: gunicorn -k gthread --threads 4 -w 2 --timeout 120 -b 0.0.0.0:8000 "app:create_app()"
+
+    restart: unless-stopped
+
+
+    env_file: .env
+
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    depends_on:
+      - mongo
+
+
+  speech:
+
+    image: kevinhan923/standupscribe-speech
+
+    build: ./speech
+
+    restart: unless-stopped
+
+    mem_limit: 1g
+
+
+    env_file: .env
+
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+
+    depends_on:
+      - mongo
+
+
+  minutes:
+
+    image: kevinhan923/standupscribe-minutes
+
+    build: ./minutes
+
+    restart: unless-stopped
+
+
+    env_file: .env
+
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+
+    depends_on:
+      - mongo
+
+
+  caddy:
+
+    image: caddy:2
+
+    restart: unless-stopped
+
+    profiles:
+      - server
+
+
+    environment:
+      - SITE
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - certs:/data
+
+
 volumes:
   data:
+  certs:

@@ -51,3 +51,23 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE }}:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE }}:${{ github.sha }}
+
+  deploy:
+    needs: image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy
+      queue: max
+    steps:
+      - name: Deploy
+        env:
+          HOST: ${{ secrets.DROPLET_HOST }}
+          LOGIN: ${{ secrets.DROPLET_USER }}
+          KEY: ${{ secrets.DROPLET_KEY }}
+        run: |
+          echo "$KEY" > key
+          chmod 600 key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$LOGIN@$HOST" \
+            "cd standupscribe && docker compose pull $SERVICE && docker compose up -d --no-build $SERVICE && docker image prune -f"
