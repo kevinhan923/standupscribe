@@ -1,0 +1,73 @@
+name: minutes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  NAME: minutes
+  IMAGE: standupscribe-minutes
+  SERVICE: minutes
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: ${{ env.NAME }}
+        run: pip install -r requirements.txt
+      - name: Test
+        working-directory: ${{ env.NAME }}
+        run: python -m pytest --cov --cov-fail-under=80
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ env.NAME }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE }}:${{ github.sha }}
+
+  deploy:
+    needs: image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy
+      queue: max
+    steps:
+      - name: Deploy
+        env:
+          HOST: ${{ secrets.DROPLET_HOST }}
+          LOGIN: ${{ secrets.DROPLET_USER }}
+          KEY: ${{ secrets.DROPLET_KEY }}
+        run: |
+          echo "$KEY" > key
+          chmod 600 key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$LOGIN@$HOST" \
+            "cd standupscribe && docker compose pull $SERVICE && docker compose up -d --no-build $SERVICE && docker image prune -f"

@@ -1,4 +1,6 @@
 pymongo==4.20.2
 python-dotenv==1.2.4
 requests==2.34.2
+tzdata==2026.6
 pytest==9.2.0
+pytest-cov==7.1.0
