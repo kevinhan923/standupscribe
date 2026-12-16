@@ -7,10 +7,7 @@ from errors import Stop
 
 def hint(names):
 
-    terms=(
-        "StandupScribe, standup, MongoDB, GridFS, Flask, Docker, "
-        "GitHub, Discord, Groq, Whisper, pytest, pull request"
-    )
+    terms=("StandupScribe, standup, MongoDB, GridFS, Flask, Docker, ""GitHub, Discord, Groq, Whisper, pytest, pull request")
 
     return ", ".join(names+[terms])[:224]
 
@@ -24,10 +21,8 @@ def keep(segments, words):
 
     for s in segments:
 
-        if s["no_speech_prob"]>0.6:
-            words=[w for w in words if not s["start"]<=w["start"]<s["end"]]
-        else:
-            out.append(s)
+        if s["no_speech_prob"]>0.6:words=[w for w in words if not s["start"]<=w["start"]<s["end"]]
+        else:out.append(s)
 
     return out,words
 
@@ -36,18 +31,13 @@ def keep(segments, words):
 
 
 def transcribe(path,language, names):
-
-
-    form=[
-        ("model",os.getenv("STT_MODEL","whisper-large-v3")),
-
+    form=[("model",os.getenv("STT_MODEL","whisper-large-v3-turbo")),
         ("response_format", "verbose_json"),
 
         ("timestamp_granularities[]","word"),
         ("timestamp_granularities[]","segment"),
 
-        ("prompt", hint(names)),
-    ]
+        ("prompt", hint(names)),]
 
 
     if language!="auto":
@@ -56,16 +46,13 @@ def transcribe(path,language, names):
 
 
     try:
-        with open(path, "rb") as f:
-            reply=requests.post(
-                "https://api.groq.com/openai/v1/audio/transcriptions",
-                headers={"Authorization": "Bearer "+os.environ["GROQ_KEY"]},
+        with open(path,"rb") as f:
+            reply=requests.post("https://api.groq.com/openai/v1/audio/transcriptions",headers={"Authorization": "Bearer "+os.environ["GROQ_KEY"]},
                 data=form,
                 files={"file":f},
-                timeout=120,
-            )
+                timeout=120,)
 
-        data =reply.json()
+        data=reply.json()
 
     except requests.RequestException:
         raise Stop("stt failed")

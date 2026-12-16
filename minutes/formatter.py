@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 
 
 def get_id(value):
-    """Convert MongoDB ObjectId or Extended JSON ID to string."""
     if isinstance(value, dict) and "$oid" in value:
         return value["$oid"]
     return str(value)
@@ -18,7 +17,6 @@ def get_id(value):
 
 
 def get_date(value):
-    """Convert a MongoDB date into New York local time."""
     if isinstance(value, dict) and "$date" in value:
         value = value["$date"]
     if isinstance(value, str):
@@ -34,7 +32,6 @@ def get_date(value):
 
 
 def format_date(value):
-    """Format meeting date using New York local time."""
     date = get_date(value)
     return f"{date.day} {date.strftime('%B %Y')}"
 
@@ -43,7 +40,6 @@ def format_date(value):
 
 
 def format_section(name, items):
-    """Format one report section."""
     lines = [name]
 
     if not items:
@@ -63,8 +59,6 @@ def format_section(name, items):
 
 def format_embed(member, update, meeting_url, footer=None,
                  max_length=1000, include_url=False):
-    """Create one Discord embed for a member."""
-
     description = "\n\n".join([
         format_section("did", update.get("did", [])),
         format_section("doing", update.get("doing", [])),
@@ -101,8 +95,6 @@ def format_embed(member, update, meeting_url, footer=None,
 
 
 def format_discord_message(meeting, members, report, site):
-    """Format a complete Discord message."""
-
     meeting_id = get_id(meeting["_id"])
     meeting_url = f"{site.rstrip('/')}/meetings/{meeting_id}"
     date_text = format_date(meeting["date"])
@@ -175,7 +167,6 @@ def format_discord_message(meeting, members, report, site):
         if discord_id and str(discord_id).isdigit():
             allowed_users.append(str(discord_id))
 
-    # Enforce Discord's 6000-character combined embed limit.
     total = sum(
         len(embed["title"])
         + len(embed["description"])

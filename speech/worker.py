@@ -56,7 +56,7 @@ def write(db,meeting,made,clusters,rows):
 
 
 
-def mic(db,meeting,made, clusters,told):
+def mic(db,meeting,made, clusters):
 
     n=max([c["n"] for c in clusters], default=-1)+1
 
@@ -79,10 +79,10 @@ def mic(db,meeting,made, clusters,told):
     clusters.append(item)
 
 
-    segments,words=stt.transcribe(made["tracks"]["mic"]["stt"],meeting["language"], told)
+    for t in turns:
+        t["n"]=n
 
-    whole=[{"start": 0, "end": made["seconds"],"n":n}]
-    return sentences.build(segments,words,whole,"mic")
+    return turns
 
 
 
@@ -102,12 +102,11 @@ def real(db,meeting, made):
         people.remove(meeting["owner"])
 
 
-    paths=made["tracks"][track]
     count=len(people)+meeting["guests"]
 
 
 
-    turns,vectors=speakers.split(paths["wav"], count,made["seconds"])
+    turns,vectors=speakers.split(made["tracks"][track]["wav"], count,made["seconds"])
     clusters=speakers.clusters(turns)
 
 
@@ -117,13 +116,13 @@ def real(db,meeting, made):
     names.match(clusters,vectors,prints,extra)
 
 
-    segments,words=stt.transcribe(paths["stt"],meeting["language"],told)
-
-    rows=sentences.build(segments, words,turns,track)
-
-
     if track=="sys":
-        rows=rows+mic(db,meeting,made,clusters,told)
+        turns=turns+mic(db,meeting,made,clusters)
+
+
+    segments,words=stt.transcribe(made["tracks"]["mix"]["stt"],meeting["language"],told)
+
+    rows=sentences.build(segments, words,turns,"mix")
 
 
 
@@ -184,16 +183,14 @@ def step(db,files):
 def main():
 
     load_dotenv()
-
     client=MongoClient(os.getenv("MONGO_URI","mongodb://localhost:27017"))
-
     db=client[os.getenv("MONGO_DB","standup")]
 
-    files=gridfs.GridFSBucket(db, bucket_name="audio")
+    files=gridfs.GridFSBucket(db,bucket_name="audio")
 
-    jobs.recover(db, "transcribing","uploaded")
+    jobs.recover(db,"transcribing","uploaded")
 
-    last =time.time()
+    last=time.time()
     day=0
 
 

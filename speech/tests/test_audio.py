@@ -30,6 +30,9 @@ def test_commands():
 
 
     assert lines==[
+        "ffmpeg -y -i raw -ac 1 -ar 16000 -c:a pcm_s16le dir/mix.wav",
+        "ffmpeg -y -i dir/mix.wav dir/mix.flac",
+
         "ffmpeg -y -i raw -af pan=mono|c0=c0 -ar 16000 -c:a pcm_s16le dir/mic.wav",
         "ffmpeg -y -i dir/mic.wav dir/mic.flac",
 
