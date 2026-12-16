@@ -45,7 +45,6 @@ def change_meeting(meeting, values, extra=None):
 
 
 def meeting_edit(view):
-    """Keep web edits to the same meeting from overlapping across requests."""
     @wraps(view)
     def edit(meeting_id, **values):
         locks = data().meeting_edits

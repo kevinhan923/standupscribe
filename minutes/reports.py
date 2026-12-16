@@ -1,6 +1,4 @@
 def validate_update(update, member_sentences):
-    """Keep only summary items supported by this member's sentences."""
-
     valid_numbers = {
         sentence["n"]
         for sentence in member_sentences
@@ -53,8 +51,6 @@ def validate_update(update, member_sentences):
 
 
 def preserve_edits(old_report, new_updates):
-    """Preserve manually edited member reports during regeneration."""
-
     old_updates = {
         update["member"]: update
         for update in (old_report or {}).get("updates", [])

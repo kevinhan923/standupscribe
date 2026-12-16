@@ -1,6 +1,4 @@
 def build(meeting, members, sentences):
-    """Build demo report from meeting transcript"""
-
     member_map={member["_id"]: member for member in members}
 
     updates=[]
