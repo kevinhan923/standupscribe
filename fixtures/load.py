@@ -1,5 +1,3 @@
-"""Load the shared, synthetic meeting into a local development database."""
-
 import argparse
 import os
 from pathlib import Path
@@ -74,14 +72,14 @@ def load_fixture(db, fixture, sample, status):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser()
     parser.add_argument("--status", choices=STATUSES, default="ready")
     args = parser.parse_args()
     load_dotenv(HERE.parent / ".env")
     fixture_path = HERE / "meeting.json"
     sample = HERE / "sample.m4a"
     if not fixture_path.is_file() or (args.status != "new" and not sample.is_file()):
-        parser.error("fixtures/meeting.json and fixtures/sample.m4a are supplied by A1.")
+        parser.error("fixtures/meeting.json or fixtures/sample.m4a is missing")
     fixture = json_util.loads(fixture_path.read_text(encoding="utf-8"))
     mongo_uri = os.getenv("MONGO_URI", "mongodb://localhost:27017")
     with MongoClient(mongo_uri, serverSelectionTimeoutMS=5000) as client:
