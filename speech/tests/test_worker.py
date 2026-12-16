@@ -76,10 +76,14 @@ def test_real(db, monkeypatch):
 
 def test_mic(db,monkeypatch):
     ada=db.members.insert_one({"name":"Ada"}).inserted_id
+
     ben=db.members.insert_one({"name": "Ben"}).inserted_id
 
 
-    meeting={"status":"uploaded", "attempts":0,"locked":None}
+    meeting={"status":"uploaded","attempts":0,"locked":None}
+
+
+
 
     meeting["owner"]=ada
     meeting["attendees"]=[ada, ben]
@@ -92,24 +96,26 @@ def test_mic(db,monkeypatch):
 
     made ={"play":"play","seconds":10.0,"tracks":{}}
 
-    for name in ["mic", "sys"]:
+    for name in ["mix","mic", "sys"]:
         made["tracks"][name]={"wav":name+".wav", "stt":name+".flac"}
 
 
 
-    turns=[{"start":0.0,"end":4.0, "n":0}]
-    segments=[{"start":0.5, "end":3.5,"text":" No blockers."}]
+    turns={"sys.wav":[{"start":0.0,"end":4.0, "n":0}],"mic.wav":[{"start":5.0,"end":9.0,"n":0}]}
+
+    segments=[{"start":0.5, "end":3.5,"text":" Any blockers?"},{"start":5.5,"end":8.5, "text":" No blockers."}]
 
     monkeypatch.setenv("STT", "groq")
 
 
     monkeypatch.setattr(worker.audio,"convert",lambda files,meeting,folder:made)
-    monkeypatch.setattr(worker.speakers,"split",lambda wav,count,seconds:(turns,{0:[1.0,0.0]}))
-    monkeypatch.setattr(worker.stt,"transcribe",lambda path,language,names: (list(segments),[]))
+
+    monkeypatch.setattr(worker.speakers,"split",lambda wav,count,seconds:(turns[wav],{0:[1.0,0.0]}))
+    monkeypatch.setattr(worker.stt,"transcribe",lambda path,language,names: (segments,[]))
 
     worker.step(db,None)
 
 
-    assert db.sentences.find_one({"meeting":key, "track":"mic"})["speaker"]==ada
-
-    assert db.sentences.find_one({"meeting":key,"track":"sys"})["speaker"] is None
+    assert db.sentences.count_documents({"meeting":key})==2
+    assert db.sentences.find_one({"meeting":key, "n":0})["speaker"] is None
+    assert db.sentences.find_one({"meeting":key,"n":1})["speaker"]==ada
