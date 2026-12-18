@@ -1,6 +1,6 @@
-[![Web App](https://github.com/software-students-fall2026/final-project-milkfrog/actions/workflows/web-app.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-milkfrog/actions/workflows/web-app.yml)
-[![speech](https://github.com/software-students-fall2026/final-project-milkfrog/actions/workflows/speech.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-milkfrog/actions/workflows/speech.yml)
-[![minutes](https://github.com/software-students-fall2026/final-project-milkfrog/actions/workflows/minutes.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-milkfrog/actions/workflows/minutes.yml)
+[![Web App](https://github.com/kevinhan923/standupscribe/actions/workflows/web-app.yml/badge.svg?branch=main)](https://github.com/kevinhan923/standupscribe/actions/workflows/web-app.yml)
+[![speech](https://github.com/kevinhan923/standupscribe/actions/workflows/speech.yml/badge.svg?branch=main)](https://github.com/kevinhan923/standupscribe/actions/workflows/speech.yml)
+[![minutes](https://github.com/kevinhan923/standupscribe/actions/workflows/minutes.yml/badge.svg?branch=main)](https://github.com/kevinhan923/standupscribe/actions/workflows/minutes.yml)
 
 # StandupScribe
 
@@ -42,8 +42,8 @@ You need:
 2. In terminal or PowerShell. Clone the repo and go into it:
 
    ```sh
-   git clone https://github.com/software-students-fall2026/final-project-milkfrog.git
-   cd final-project-milkfrog
+   git clone https://github.com/kevinhan923/standupscribe.git
+   cd standupscribe
    ```
 
 3. Make a `.env` file from the example, all the settings are in there. On macOS or Linux run
